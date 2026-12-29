@@ -1,6 +1,6 @@
 # Scatagories
 
-**Spin a Letter** is a phone-friendly word party game. Spin the wheel for a letter, then write an answer for each of 12 categories before time runs out. Only answers nobody else wrote will score.
+**Spin a Letter** is a phone-friendly word party game. Spin the wheel for a letter, then write an answer for each of 3 categories before time runs out. Only answers nobody else wrote will score.
 
 ## Play
 
