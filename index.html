@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spin a Letter</title>
+<meta name="claude:search" content="A word party game in the style of Scattergories. Enter player names, wait in the queue until everyone says yes, spin a wheel of 20 letters, then race a clock to fill 12 categories with answers starting with that letter; matching answers score nothing. Play solo against computer rivals, pass one phone around, or use it as the wheel, list and timer for pen and paper. Bright yellow table, big striped wheel, white answer sheets.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito+Sans:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--y:#ffd02e;--y2:#f5b900;--ink:#1b1a2b;--b:#2446d8;--p:#e3215c;--w:#fff;--soft:#5c5a6e;--line:#dfe1ea}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--y);color:var(--ink);font:500 16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.d{font-family:"Lilita One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(40px,11vw,52px)}h2{font-size:32px}h3{font-size:20px}
+p{margin:0}button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;border-radius:12px;background:var(--w);font-weight:700;padding:8px 16px}
+:focus-visible{outline:3px solid var(--p);outline-offset:2px}
+.go{background:var(--p);color:#fff;font:400 22px/1.1 "Lilita One","Arial Black",sans-serif;min-height:58px;width:100%;box-shadow:0 5px 0 #a50f3d}
+.go:active{transform:translateY(4px);box-shadow:0 1px 0 #a50f3d}
+.wrap{width:100%;max-width:1080px;margin:auto;padding:20px 16px 40px}
+.sheet{background:var(--w);border-radius:20px;padding:20px}
+.stack{display:grid;gap:16px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.mid{min-height:100%;display:grid;align-content:center;justify-items:center;text-align:center;gap:20px;max-width:480px}
+.quiet{background:transparent;text-decoration:underline;text-underline-offset:3px}
+svg{display:block}.tok{width:36px;height:36px;flex:none}
+.wheel{position:relative;width:min(84vw,46vh,380px);aspect-ratio:1;margin:12px auto 4px}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#app{overflow-x:clip}
+.rotor.spin{transition:transform 4s cubic-bezier(.12,.75,.15,1)}
+.badge{display:grid;place-items:center;border-radius:50%;background:var(--p);color:#fff;border:4px solid #fff;width:54px;height:54px;font-size:28px;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.home{min-height:100%;max-width:440px;margin:auto;padding:24px 16px;display:grid;align-content:center;gap:14px;text-align:center}
+.home p{font-weight:700;max-width:32ch;margin:0 auto 4px}
+.menu{display:grid;gap:10px}.menu .go{display:grid;gap:3px;min-height:64px;align-content:center}.menu small{font:700 14px/1.2 "Nunito Sans",system-ui,sans-serif}
+.menu .b{background:var(--b);box-shadow:0 5px 0 #142a8c}.menu .k{background:var(--ink);box-shadow:0 5px 0 #000}
+.setup{max-width:520px}.top{display:flex;gap:12px;align-items:center}
+.q{display:grid;gap:10px;width:100%}.q>div{background:#fff;border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left}
+.q .tok{width:44px;height:44px}.q b{overflow-wrap:anywhere;line-height:1.2}.q small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
+.q button{background:var(--p);color:#fff;min-width:92px}.q button[aria-pressed=true]{background:var(--b)}
+.count{font-size:96px;line-height:1}
+fieldset{border:0;padding:0;margin:0}legend{font-weight:900;padding:0;margin-bottom:6px}
+.seg{display:flex;gap:4px;background:#eceef5;border-radius:14px;padding:4px}
+.seg button{flex:1;background:transparent;padding:6px 4px;border-radius:10px;line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--b);color:#fff}
+.hint{color:var(--soft);font-size:15px}
+.name{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.name input{flex:1}
+input{width:100%;min-height:46px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;font-weight:700}
+input:focus{border-color:var(--b);outline:0}
+.x{width:44px;padding:0;background:#eceef5;flex:none}
+.sw{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:4px 0;background:none;gap:12px}
+.sw i{flex:none;width:50px;height:30px;border-radius:30px;background:#8a8c9c;position:relative}
+.sw i::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;background:#fff;top:4px;left:4px;transition:left .15s}
+.sw[aria-checked=true] i{background:var(--b)}.sw[aria-checked=true] i::after{left:24px}
+.rules{margin-top:16px}.rules ul{margin:12px 0 0;padding-left:20px;display:grid;gap:8px}
+.rules a{color:var(--b);font-weight:700}
+@media(min-width:680px){.rules .cols{display:grid;grid-template-columns:1fr 1fr;gap:32px}}
+
+.bar{position:sticky;top:0;z-index:2;background:var(--b);color:#fff}
+.bar>div{max-width:1080px;margin:auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
+.bar .time{font-size:36px;font-variant-numeric:tabular-nums;flex:1}
+.bar button{color:var(--ink);padding:8px 14px}
+.prog{height:6px;background:#1732a3;padding:0!important;max-width:none!important}.prog b{display:block;height:100%;background:var(--y);width:100%}
+.low .time{color:var(--y)}
+.list{list-style:none;margin:0;padding:0;display:grid;gap:12px 28px}
+@media(min-width:680px){.list{grid-template-columns:1fr 1fr}}
+.list label,.list .c{display:flex;gap:8px;font-weight:700;margin-bottom:4px}.list .n{color:var(--b);width:22px;flex:none;font-size:18px}
+.big .c{font-size:19px;padding:7px 0;border-bottom:2px solid var(--line);margin:0}
+
+.rev{display:grid;gap:12px}
+@media(min-width:680px){.rev{grid-template-columns:1fr 1fr}}
+.rev .sheet{padding:14px 16px;border-radius:16px}
+.ans{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.rev h3{padding-bottom:10px}.ans .tok{width:30px;height:30px}
+.ans strong{display:block;line-height:1.25;overflow-wrap:anywhere}.ans small{font-size:13px;color:var(--soft);display:block;line-height:1.3}
+.ans.no strong{text-decoration:line-through;color:var(--soft)}
+.pt{width:60px;padding:0;background:#eceef5}.ok .pt{background:var(--b);color:#fff}
+.foot{position:sticky;bottom:0;background:var(--ink);color:#fff;z-index:2}
+.foot>div{max-width:1080px;margin:auto;padding:12px 16px;display:grid;gap:10px}
+.foot .sc{display:flex;gap:6px 16px;flex-wrap:wrap}.foot .sc span{display:flex;gap:6px;align-items:center;font-weight:900}.foot .tok{width:26px;height:26px}
+.foot .go{min-height:50px}
+.rank{display:grid;gap:14px;text-align:left}
+.rank>div{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+.rank .tok{width:44px;height:44px;grid-row:span 2}.rank .m{grid-column:2/4;height:14px;border-radius:8px;background:#eceef5;overflow:hidden}.rank .m b{display:block;height:100%}
+.step{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.step span{flex:1;font-weight:700}.step output{width:36px;text-align:center;font-size:24px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+{
+// category | n = a proper name, so first or last name may match | answers used by the computer rivals
+const RAW=`Animals||Antelope,Alligator,Bear,Badger,Camel,Cheetah,Dolphin,Donkey,Elephant,Emu,Fox,Frog,Giraffe,Goat,Hippo,Horse,Iguana,Impala,Jaguar,Jellyfish,Kangaroo,Koala,Lion,Llama,Monkey,Moose,Newt,Narwhal,Otter,Owl,Panda,Penguin,Rabbit,Raccoon,Snake,Seal,Tiger,Turtle,Wolf,Walrus
+Countries||Argentina,Australia,Brazil,Belgium,Canada,Chile,Denmark,Djibouti,Egypt,Ecuador,France,Finland,Germany,Ghana,Hungary,Haiti,India,Italy,Japan,Jamaica,Kenya,Kuwait,Laos,Latvia,Mexico,Morocco,Norway,Nepal,Oman,Peru,Portugal,Romania,Rwanda,Spain,Seychelles,Thailand,Turkey
+Cities||Athens,Amsterdam,Berlin,Boston,Cairo,Chicago,Dublin,Dallas,Edinburgh,Essen,Florence,Frankfurt,Geneva,Glasgow,Helsinki,Hanoi,Istanbul,Jakarta,Johannesburg,Kyoto,Kathmandu,London,Lisbon,Madrid,Mumbai,Nairobi,New York,Oslo,Osaka,Paris,Prague,Rome,Rio de Janeiro,Sydney,Seoul,Tokyo,Toronto,Warsaw,Wellington
+Boys' names||Adam,Alex,Ben,Brian,Charlie,Carl,David,Daniel,Ethan,Edward,Frank,Felix,George,Gary,Henry,Harry,Ian,Isaac,Jack,James,Kevin,Kyle,Liam,Lucas,Michael,Mark,Noah,Nathan,Oliver,Oscar,Peter,Paul,Robert,Ryan,Sam,Simon,Thomas,Tim,William,Wayne
+Girls' names||Anna,Alice,Bella,Beth,Chloe,Clara,Daisy,Diana,Emma,Ella,Fiona,Faith,Grace,Gina,Hannah,Holly,Isla,Ivy,Julia,Jane,Kate,Kelly,Lucy,Laura,Mary,Mia,Nora,Nina,Olivia,Opal,Paige,Penny,Rose,Rachel,Sarah,Sophie,Tina,Tara,Wendy,Willow
+Fruit and vegetables||Apple,Avocado,Banana,Broccoli,Carrot,Cherry,Date,Dragon fruit,Eggplant,Endive,Fig,Fennel,Grape,Garlic,Honeydew,Iceberg lettuce,Jackfruit,Jalapeño,Kiwi,Kale,Lemon,Leek,Mango,Mushroom,Nectarine,Orange,Onion,Pear,Potato,Raspberry,Radish,Strawberry,Spinach,Tomato,Turnip,Watermelon,Watercress
+Things in a kitchen||Apron,Bowl,Blender,Cup,Cupboard,Dish,Dishwasher,Eggs,Egg timer,Fork,Fridge,Grater,Glass,Hob,Ice cubes,Jug,Jar,Knife,Kettle,Ladle,Lid,Microwave,Mug,Napkin,Nutcracker,Oven,Oil,Pan,Plate,Rolling pin,Recipe book,Spoon,Sink,Toaster,Table,Whisk,Wok
+Jobs||Actor,Architect,Baker,Builder,Chef,Carpenter,Doctor,Dentist,Engineer,Electrician,Farmer,Firefighter,Gardener,Geologist,Hairdresser,Illustrator,Inspector,Judge,Journalist,Kennel owner,Lawyer,Librarian,Mechanic,Musician,Nurse,Nanny,Optician,Officer,Pilot,Plumber,Receptionist,Reporter,Singer,Surgeon,Teacher,Tailor,Waiter,Writer
+Sports||Archery,Athletics,Basketball,Boxing,Cricket,Cycling,Diving,Darts,Equestrian,Football,Fencing,Golf,Gymnastics,Hockey,Handball,Ice hockey,Ice skating,Judo,Javelin,Karate,Kayaking,Lacrosse,Luge,Motor racing,Netball,Orienteering,Polo,Rugby,Rowing,Swimming,Surfing,Tennis,Triathlon,Wrestling,Water polo
+Things that are cold||Antarctica,Arctic,Blizzard,Beer,Cola,December,Freezer,Frost,Glacier,Gelato,Hail,Iceberg,Ice cream,January,Lemonade,Lolly,Milkshake,Mountain top,Night,North Pole,Outer space,Popsicle,Penguin feet,Refrigerator,Snow,Slush,Tundra,Winter,Wind
+Things you wear||Apron,Anklet,Belt,Boots,Coat,Cap,Dress,Dungarees,Earrings,Earmuffs,Flip-flops,Fleece,Gloves,Glasses,Hat,Hoodie,Jacket,Jeans,Kilt,Kimono,Leggings,Lipstick,Mittens,Mask,Necklace,Nightgown,Overalls,Overcoat,Pyjamas,Poncho,Robe,Ring,Shirt,Socks,Trousers,Tie,Watch,Waistcoat
+Something you shout||Attack,Action,Boo,Bravo,Cheers,Charge,Duck,Encore,Fire,Freeze,Goal,Go,Help,Hello,I won,Jump,Jackpot,Kick it,Look out,Land ahoy,Move,No,Never,Ouch,Order,Pass,Run,Ready,Stop,Surprise,Taxi,Timber,Watch out,Wait
+Drinks||Apple juice,Ale,Beer,Brandy,Coffee,Cola,Decaf,Espresso,Eggnog,Fruit punch,Ginger ale,Gin,Hot chocolate,Iced tea,Juice,Kombucha,Lemonade,Latte,Milk,Mocha,Nectar,Orange juice,Punch,Prosecco,Root beer,Rum,Smoothie,Soda,Tea,Tonic,Water,Wine
+Things at the beach||Anchor,Bucket,Ball,Crab,Cooler,Deckchair,Dune,Eel,Flip-flops,Fish,Gull,Goggles,Hammock,Hat,Ice cream,Island,Jellyfish,Jet ski,Kite,Kayak,Lifeguard,Lotion,Mussels,Net,Ocean,Oyster,Palm tree,Pebble,Rock pool,Sand,Shell,Towel,Tide,Waves,Windbreak
+Reasons to be late||Alarm didn't ring,Accident,Bus broke down,Bad weather,Car trouble,Cat ran away,Dentist,Dead battery,Emergency,Flat tyre,Forgot,Got lost,Hangover,Hair disaster,Ice on the road,Jet lag,Kids,Lost keys,Long queue,Missed the bus,Meeting,No petrol,Nap,Overslept,Power cut,Puncture,Roadworks,Rain,Slept in,Snow,Traffic,Train delay,Wrong address
+Pizza toppings||Anchovies,Artichoke,Bacon,Basil,Cheese,Chicken,Duck,Egg,Eggplant,Feta,Garlic,Goat's cheese,Ham,Halloumi,Italian sausage,Jalapeños,Kale,Leek,Mushrooms,Mozzarella,Nduja,Olives,Onions,Pepperoni,Pineapple,Red pepper,Rocket,Sausage,Sweetcorn,Tomato,Tuna,Walnuts
+Hobbies||Acting,Astronomy,Baking,Birdwatching,Cooking,Chess,Dancing,Drawing,Embroidery,Fishing,Gardening,Gaming,Hiking,Ice skating,Jogging,Juggling,Knitting,Karaoke,Lego,Languages,Model trains,Meditation,Needlework,Origami,Photography,Painting,Reading,Running,Sewing,Singing,Travel,Tennis,Writing,Woodwork
+Things that are round||Apple,Ball,Button,Coin,Clock face,Donut,Dinner plate,Earth,Eyeball,Frisbee,Football,Globe,Grape,Hoop,Hula hoop,Iris,Jupiter,Jawbreaker,Knob,Lens,Lollipop,Moon,Marble,Neptune,Orange,Orbit,Pizza,Pea,Ring,Roundabout,Sun,Saturn,Tyre,Tennis ball,Wheel
+Musical instruments||Accordion,Alto sax,Bagpipes,Bass,Cello,Clarinet,Drums,Didgeridoo,Electric guitar,Flute,French horn,Guitar,Gong,Harp,Harmonica,Irish harp,Jaw harp,Keyboard,Kazoo,Lute,Lyre,Mandolin,Maracas,Oboe,Organ,Piano,Piccolo,Recorder,Saxophone,Sitar,Trumpet,Tambourine,Wood block,Whistle
+Parts of the body||Arm,Ankle,Back,Brain,Chin,Chest,Ear,Elbow,Foot,Finger,Gums,Gut,Hand,Heart,Iris,Index finger,Jaw,Joint,Knee,Kidney,Leg,Lung,Mouth,Muscle,Nose,Neck,Oesophagus,Palm,Pelvis,Rib,Retina,Shoulder,Stomach,Toe,Tongue,Wrist,Waist
+Desserts||Apple pie,Angel cake,Brownie,Banana split,Cheesecake,Cookies,Donut,Eclair,Eton mess,Fudge,Flan,Gelato,Gingerbread,Honey cake,Ice cream,Jelly,Jam tart,Key lime pie,Lemon tart,Lava cake,Muffin,Mousse,Nougat,Oatmeal cookies,Pancakes,Pavlova,Rice pudding,Red velvet cake,Sorbet,Sundae,Tiramisu,Trifle,Waffles
+Things in the sky||Airplane,Asteroid,Bird,Balloon,Cloud,Comet,Drone,Dragonfly,Eagle,Eclipse,Fireworks,Fog,Gull,Galaxy,Helicopter,Hot air balloon,Insect,Jet,Jupiter,Kite,Kestrel,Lightning,Moon,Meteor,Northern lights,Owl,Orion,Parachute,Planet,Rainbow,Rocket,Sun,Star,Thunder,Wind,Wasp
+Fictional characters|n|Aladdin,Alice,Batman,Bilbo Baggins,Cinderella,Captain Hook,Dracula,Dorothy,Elsa,Eeyore,Frodo,Frankenstein,Gandalf,Goldilocks,Hercules,Harry Potter,Indiana Jones,Ishmael,Jane Eyre,Joker,King Kong,King Lear,Little John,Long John Silver,Matilda,Moana,Nemo,Oliver Twist,Othello,Peter Pan,Pinocchio,Robin Hood,Romeo,Sherlock Holmes,Shrek,Tarzan,Tinker Bell,Wolverine,Willy Wonka
+Famous people|n|Albert Einstein,Agatha Christie,Beethoven,Charles Darwin,Cleopatra,Diego Maradona,David Bowie,Elvis Presley,Emmeline Pankhurst,Frida Kahlo,Florence Nightingale,Galileo,Greta Garbo,Harry Houdini,Isaac Newton,Jane Austen,Julius Caesar,Karl Marx,Leonardo da Vinci,Marie Curie,Mozart,Nelson Mandela,Napoleon,Oscar Wilde,Pablo Picasso,Pelé,Rosa Parks,Rembrandt,Shakespeare,Socrates,Thomas Edison,Tutankhamun,Walt Disney,Winston Churchill
+Films||Avatar,Alien,Bambi,Braveheart,Casablanca,Cars,Dumbo,Die Hard,Elf,Frozen,Fargo,Gladiator,Grease,Home Alone,Hook,Inception,It,Jaws,Jumanji,King Kong,Kill Bill,Labyrinth,The Lion King,Matilda,The Matrix,Notting Hill,Oppenheimer,Psycho,Paddington,Rocky,Ratatouille,Shrek,Star Wars,Titanic,Toy Story,WALL-E,The Wizard of Oz
+Books||Animal Farm,Anna Karenina,The BFG,Black Beauty,Charlotte's Web,Catch-22,Dracula,Dune,Emma,Frankenstein,Great Expectations,The Great Gatsby,The Hobbit,Hamlet,Ivanhoe,It,Jane Eyre,Jurassic Park,Kidnapped,Kim,Little Women,Lord of the Flies,Matilda,Moby-Dick,Nineteen Eighty-Four,Oliver Twist,The Odyssey,Peter Pan,Pride and Prejudice,Rebecca,Robinson Crusoe,The Secret Garden,Treasure Island,Twilight,Watership Down,War and Peace
+Things in a school||Atlas,Art room,Bell,Books,Classroom,Chalk,Desk,Detention,Exam,Eraser,Folder,Fountain pen,Gym,Glue,Homework,Headteacher,Ink,Janitor,Jotter,Keyboard,Library,Locker,Maths,Marker,Notebook,Nurse,Office,Pencil,Playground,Ruler,Register,Students,Scissors,Teacher,Timetable,Whiteboard,Window
+Things you plug in||Aquarium pump,Amplifier,Blender,Bedside lamp,Computer,Charger,Dishwasher,Drill,Electric guitar,Fan,Fridge,Games console,Grill,Hairdryer,Heater,Iron,Juicer,Kettle,Keyboard,Lamp,Laptop,Microwave,Mixer,Night light,Oven,Printer,Phone,Radio,Router,Stereo,Sewing machine,Toaster,Television,Washing machine,Wi-Fi router
+Things that smell bad||Armpits,Ammonia,Bins,Burnt toast,Cheese,Compost,Drains,Diapers,Eggs,Exhaust fumes,Feet,Fish,Garbage,Garlic breath,Hockey kit,Junkyard,Kipper,Landfill,Locker room,Manure,Mould,Nappies,Old milk,Onions,Pigsty,Petrol,Rotten eggs,Rubbish,Socks,Skunk,Trainers,Toilet,Wet dog
+Colours||Aqua,Amber,Blue,Brown,Crimson,Coral,Denim,Emerald,Ebony,Fuchsia,Forest green,Green,Gold,Hazel,Hot pink,Indigo,Ivory,Jade,Jet black,Khaki,Lilac,Lavender,Magenta,Maroon,Navy,Orange,Olive,Pink,Purple,Red,Ruby,Silver,Scarlet,Teal,Turquoise,White,Wine
+Things with wheels||Ambulance,Aeroplane,Bicycle,Bus,Car,Cart,Dumper truck,Digger,Eighteen-wheeler,Ferris wheel,Forklift,Go-kart,Golf cart,Handcart,Ice cream van,Jeep,Kick scooter,Lorry,Limousine,Motorbike,Minibus,Office chair,Pram,Pickup truck,Rollerblades,Racing car,Skateboard,Suitcase,Tractor,Train,Wheelchair,Wagon
+Things found in a garden||Ants,Apple tree,Bench,Bees,Compost,Daisy,Dandelion,Earthworm,Fence,Flowers,Gnome,Grass,Hose,Hedge,Insects,Ivy,Jasmine,Kneeling pad,Lawn,Ladybird,Mower,Moss,Nest,Nettles,Oak tree,Orchid,Pond,Path,Rake,Roses,Shed,Spade,Tree,Trowel,Wheelbarrow,Weeds
+Birds||Albatross,Budgie,Blackbird,Canary,Crow,Duck,Dove,Eagle,Emu,Falcon,Flamingo,Goose,Gull,Heron,Hawk,Ibis,Jay,Jackdaw,Kingfisher,Kiwi,Lark,Lapwing,Magpie,Macaw,Nightingale,Nuthatch,Owl,Ostrich,Parrot,Penguin,Robin,Raven,Swan,Sparrow,Toucan,Turkey,Woodpecker,Wren
+Words for good||Amazing,Awesome,Brilliant,Beautiful,Cool,Charming,Delightful,Divine,Excellent,Epic,Fantastic,Fabulous,Great,Grand,Heavenly,Impressive,Incredible,Joyful,Jolly,Kind,Keen,Lovely,Legendary,Magnificent,Marvellous,Nice,Neat,Outstanding,Perfect,Phenomenal,Remarkable,Radiant,Superb,Splendid,Terrific,Tremendous,Wonderful,Wicked
+Things you'd take camping||Airbed,Axe,Boots,Backpack,Compass,Cooler,Drinking water,Dry socks,Emergency kit,Flashlight,Food,Gas stove,Guitar,Hammock,Hiking boots,Insect repellent,Jacket,Kettle,Knife,Lantern,Lighter,Map,Matches,Novel,Oats,Pillow,Penknife,Rope,Rucksack,Sleeping bag,Sunscreen,Tent,Torch,Water bottle,Whistle
+Board and card games||Azul,Backgammon,Battleship,Chess,Checkers,Dominoes,Draughts,Euchre,Fish,Go,Gin rummy,Hearts,Hangman,I Spy,Jenga,Jackpot,Kerplunk,Ludo,Mahjong,Monopoly,Noughts and crosses,Old Maid,Othello,Poker,Patience,Risk,Rummy,Snap,Scrabble,Trivia,Twister,Whist,War
+Things that are sticky||Adhesive,Bubble gum,Caramel,Candy,Dough,Envelope flap,Fly paper,Fudge,Glue,Gum,Honey,Ice lolly,Icing,Jam,Jelly,Ketchup,Lollipop,Marmalade,Maple syrup,Nougat,Octopus,Post-it note,Paste,Resin,Rice,Syrup,Spider web,Tape,Toffee,Tar,Wax,Wallpaper paste
+Breakfast foods||Apple,Avocado toast,Bacon,Bagel,Cereal,Croissant,Danish pastry,Donut,Eggs,English muffin,French toast,Fruit,Granola,Grapefruit,Hash browns,Honey,Idli,Jam,Juice,Kippers,Kiwi,Lox,Muesli,Muffin,Nutella,Oatmeal,Omelette,Pancakes,Porridge,Rice,Raisin bran,Sausage,Smoothie,Toast,Tea,Waffles,Watermelon
+Things you're afraid of||Aliens,Abandonment,Bears,Bats,Clowns,Crocodiles,Dentists,Darkness,Exams,Earthquakes,Fire,Falling,Ghosts,Germs,Heights,Hornets,Injections,Insects,Jellyfish,Job interviews,Kidnappers,Lightning,Lifts,Monsters,Mice,Needles,Nightmares,Open water,Old age,Public speaking,Poison,Rats,Rollercoasters,Spiders,Snakes,Thunder,Tarantulas,Wasps,Wolves
+Gifts||Art set,Book,Bracelet,Chocolates,Candle,Diary,Doll,Earrings,Flowers,Football,Gift card,Guitar,Hat,Hamper,Ice skates,Jewellery,Jumper,Kite,Keyring,Lego,Lamp,Mug,Money,Necklace,Notebook,Ornament,Perfume,Puppy,Ring,Rollerblades,Scarf,Socks,Toy,Teddy bear,Watch,Wine
+Things in a hospital||Ambulance,Antiseptic,Bandage,Bed,Crutches,Clinic,Doctor,Defibrillator,Emergency room,Forceps,First aid kit,Gloves,Gown,Heart monitor,Injection,Intensive care,Junior doctor,Knee brace,Lift,Lab,Medicine,Mask,Nurse,Needle,Operating table,Patient,Pharmacy,Reception,Stethoscope,Surgeon,Thermometer,Trolley,Ward,Wheelchair,Waiting room
+School subjects||Art,Algebra,Biology,Business,Chemistry,Computing,Drama,Design,English,Economics,French,Food technology,Geography,German,History,Home economics,Italian,IT,Japanese,Journalism,Korean,Latin,Literature,Maths,Music,Nutrition,Orchestra,Physics,Politics,Religious studies,Russian,Science,Spanish,Technology,Textiles,Woodwork,World history
+Trees and flowers||Ash,Apple tree,Birch,Bluebell,Cherry,Carnation,Daisy,Daffodil,Elm,Eucalyptus,Fir,Foxglove,Geranium,Hazel,Hyacinth,Iris,Jasmine,Juniper,Kapok,Lily,Lavender,Maple,Marigold,Narcissus,Oak,Orchid,Pine,Poppy,Rose,Redwood,Sunflower,Sycamore,Tulip,Teak,Willow,Wisteria
+Things at a party||Alcohol,Balloons,Birthday cake,Cake,Candles,Dancing,DJ,Entertainer,Friends,Food,Games,Guests,Hats,Host,Ice,Invitations,Jokes,Jelly,Karaoke,Lights,Lemonade,Music,Magician,Napkins,Noise,Olives,Presents,Punch,Raffle,Snacks,Streamers,Toasts,Treats,Wine,Wrapping paper
+Something you hide||Affair,Accident,Birthday present,Bruise,Chocolate,Cash,Diary,Diamond,Easter eggs,Evidence,Feelings,Fear,Gifts,Grey hair,House key,Identity,Jewels,Jealousy,Key,Letters,Love,Money,Mistakes,Nerves,Notes,Opinions,Password,Pimple,Receipts,Report card,Secrets,Sweets,Treasure,Tears,Weapon,Wrinkles
+Household chores||Airing the beds,Bed making,Bin emptying,Cleaning,Cooking,Dusting,Dishes,Emptying the bins,Folding laundry,Feeding the cat,Gardening,Grocery shopping,Hoovering,Ironing,Jug washing,Kitchen cleaning,Laundry,Lawn mowing,Mopping,Mowing,Net curtain washing,Oven cleaning,Polishing,Painting,Raking leaves,Recycling,Sweeping,Scrubbing,Tidying,Washing up,Window cleaning
+Things found underground||Ants,Aquifer,Badger sett,Bones,Coal,Cave,Diamonds,Dinosaur bones,Earthworms,Fossils,Gold,Gas pipes,Hell,Iron ore,Jade,Kimberlite,Lava,London tube,Mole,Mine,Nuclear bunker,Oil,Ore,Pipes,Potatoes,Roots,Rabbits,Sewer,Subway,Tunnel,Treasure,Water,Worms
+Things that are loud||Alarm,Aeroplane,Bomb,Baby,Concert,Chainsaw,Drums,Drill,Explosion,Engine,Fireworks,Foghorn,Gun,Gong,Hammer,Horn,Ice cream van,Jet,Jackhammer,Karaoke,Klaxon,Lion,Lorry,Motorbike,Megaphone,Nightclub,Orchestra,Party,Parrot,Rock band,Rocket,Siren,Scream,Thunder,Trumpet,Whistle,Waterfall`;
+const CATS=RAW.split('\n').map(l=>{const[t,n,w]=l.split('|');return{t,n:!!n,w:w.split(',')}});
+const LET='ABCDEFGHIJKLMNOPRSTW',COL=['#2446d8','#e3215c','#0b8a5f','#d85a00','#7a35c9','#1b1a2b'],BOTS=['Pip','Marlo','Odette'];
+const $=q=>document.querySelector(q),app=$('#app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const pick=a=>a[Math.random()*a.length|0],shuf=a=>{a=[...a];for(let i=a.length;i>1;){const j=Math.random()*i--|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const fresh=()=>({scr:'home',mode:'solo',names:['',''],you:'',rot:0,yes:[],bots:2,skill:1,rounds:3,secs:180,used:[],dbl:true,snd:true});
+let S=fresh(),tick=0,ac=null,busy=false;
+const KEY='spin-a-letter-v1',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+const badge=l=>`<div class="badge d" aria-label="The letter is ${l}">${l}</div>`;
+const pt=(r,a)=>{a=(a-90)*Math.PI/180;return (r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2)};
+const SEG=['#2446d8','#ffffff','#e3215c','#1b1a2b'];
+const wheel=()=>`<div class="wheel" role="img" aria-label="Letter wheel"><svg class="rotor" viewBox="-110 -110 220 220" style="transform:rotate(${S.rot}deg)"><circle r="108" fill="#1b1a2b"/>${[...LET].map((l,i)=>{const used=S.used.includes(l)&&l!=S.letter,c=SEG[i%4];return `<path d="M0 0L${pt(98,i*18-9)}A98 98 0 0 1 ${pt(98,i*18+9)}Z" fill="${used?'#c9a227':c}"/><circle r="2.6" fill="#ffd02e" transform="rotate(${i*18+9}) translate(0 -103)"/><text transform="rotate(${i*18}) translate(0 -74)" text-anchor="middle" font-family="Lilita One,Arial Black,sans-serif" font-size="21" fill="${used?'#8f6f0c':c=='#ffffff'?'#1b1a2b':'#fff'}">${l}</text>`}).join('')}</svg><svg viewBox="-110 -110 220 220"><circle r="27" fill="#a87f00"/><circle r="27" cy="-3" fill="#ffd02e" stroke="#fff" stroke-width="3"/><circle cx="-9" cy="-6" r="6" fill="#fff"/><circle cx="9" cy="-6" r="6" fill="#fff"/><circle cx="-9" cy="-8" r="3"/><circle cx="9" cy="-8" r="3"/><path d="M-9 6q9 9 18 0" fill="none" stroke="#1b1a2b" stroke-width="3" stroke-linecap="round"/><path d="M-13-121h26L0-95Z" fill="#e3215c" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div>`;
+const SH=['<circle cx="20" cy="20" r="17"/>','<rect x="4" y="4" width="32" height="32" rx="8"/>','<path d="M20 2 38 34Q20 40 2 34Z"/>','<path d="M20 2 38 20 20 38 2 20Z"/>','<path d="M4 38V18a16 16 0 0 1 32 0v20l-8-5-8 5-8-5Z"/>','<path d="M12 3h16l10 17-10 17H12L2 20Z"/>'];
+const tok=i=>`<svg class="tok" viewBox="0 0 40 40" aria-hidden="true"><g fill="${COL[i]}" stroke="#fff" stroke-width="1.5">${SH[i]}</g><circle cx="14" cy="20" r="4.5" fill="#fff"/><circle cx="26" cy="20" r="4.5" fill="#fff"/><circle cx="15" cy="21" r="2.2"/><circle cx="27" cy="21" r="2.2"/><path d="M16 28q4 4 8 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+const seg=(k,opts)=>`<div class="seg">${opts.map(([v,t])=>`<button data-a="set" data-k="${k}" data-v="${v}" aria-pressed="${S[k]==v}">${t}</button>`).join('')}</div>`;
+const sw=(k,t)=>`<button class="sw" role="switch" aria-checked="${S[k]}" data-a="flip" data-k="${k}"><span>${t}</span><i></i></button>`;
+const HINT={solo:'You against computer rivals. Dodge their answers to score.',pass:'One phone, taken in turns. Everyone gets the same letter and list.',paper:'The phone spins, shows the list and keeps time. Everyone writes on paper.'};
+
+const V={
+home:()=>`<div class="home"><h1>Spin a Letter</h1>${wheel()}<p>One letter, 12 categories. Only answers nobody else wrote will score.</p><div class="menu"><button class="go" data-a="mode" data-v="solo">Play solo<small>You against computer rivals</small></button><button class="go b" data-a="mode" data-v="pass">Pass the phone<small>2 to 6 players, one phone</small></button><button class="go k" data-a="mode" data-v="paper">Pen and paper<small>The phone keeps time, you all write</small></button></div><button class="quiet" data-a="go" data-v="rules">How to play</button></div>`,
+rules:()=>`<div class="wrap"><button data-a="go" data-v="home">Back</button><section class="sheet rules"><h2>How to play</h2><div class="cols"><ul><li>Spin the wheel, then write one answer per category before time runs out.</li><li>Every answer must start with the letter. A, An and The don’t count, so The Hobbit works for H.</li><li>For people and characters, the first or last name can match.</li><li>You can’t use the same answer twice in one round.</li></ul><ul><li>An answer nobody else gave scores 1. If two players match, both get nothing.</li><li>With the extra point on, Peter Pan scores 2 for P.</li><li>Doubt an answer? Everyone votes. If it’s a tie, the writer’s vote is dropped.</li><li>The wheel has 20 letters: no Q, U, V, X, Y or Z.</li></ul></div><p class="hint" style="margin-top:16px">Based on the classic Scattergories rules, which editions play over two to four rounds. This is an unofficial fan version, not connected to the game’s publishers. Background: <a href="https://en.wikipedia.org/wiki/Scattergories">Wikipedia</a>, <a href="https://www.geekyhobbies.com/scattergories-rules/">Geeky Hobbies</a>.</p></section></div>`,
+setup:()=>`<div class="wrap setup stack"><div class="top"><button data-a="go" data-v="home">Back</button><h2>${{solo:'Play solo',pass:'Pass the phone',paper:'Pen and paper'}[S.mode]}</h2></div><p>${HINT[S.mode]}</p>
+<div class="sheet stack">${S.mode=='solo'?`<div><label for="you" style="font-weight:900">Your name</label><div class="name" style="margin-top:6px">${tok(0)}<input id="you" data-you="1" maxlength="16" autocomplete="off" placeholder="Enter your name" value="${esc(S.you)}"></div></div><fieldset><legend>Rivals</legend>${seg('bots',[[1,1],[2,2],[3,3]])}</fieldset><fieldset><legend>How sharp are they?</legend>${seg('skill',[[0,'Sleepy'],[1,'Sharp'],[2,'Fierce']])}</fieldset>`:
+`<fieldset><legend>Who’s playing?</legend>${S.names.map((n,i)=>`<div class="name">${tok(i)}<input id="nm${i}" data-n="${i}" maxlength="16" aria-label="Name of player ${i+1}" placeholder="Player ${i+1} name" value="${esc(n)}" autocomplete="off">${S.names.length>2?`<button class="x" data-a="del" data-i="${i}" aria-label="Remove player ${i+1}">✕</button>`:''}</div>`).join('')}${S.names.length<6?'<button data-a="add" style="background:#eceef5">Add a player</button>':''}</fieldset>`}
+<fieldset><legend>Rounds</legend>${seg('rounds',[1,2,3,4].map(x=>[x,x]))}</fieldset><fieldset><legend>Time per round</legend>${seg('secs',[[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])}</fieldset>
+<div>${S.mode=='paper'?'':sw('dbl','Extra point for each extra word on the letter')}${sw('snd','Wheel and countdown sounds')}</div><button class="go" data-a="queue">Join the queue</button></div></div>`,
+queue:()=>{const n=S.yes.filter(Boolean).length,all=n==S.pl.length;return `<div class="wrap mid"><h2>${all?'Everyone’s in!':'Ready to play?'}</h2>${all?'<div class="d count" role="status">3</div>':`<p>${n} of ${S.pl.length} said yes. The game starts when everyone has.</p>`}<div class="q">${S.pl.map((p,i)=>{const bot=S.mode=='solo'&&i;return `<div>${tok(i)}<b>${esc(p)}<small>${S.yes[i]?'Ready':bot?'Thinking about it…':'Waiting for a yes'}</small></b>${bot?`<b>${S.yes[i]?'Yes!':''}</b>`:`<button data-a="yes" data-i="${i}" aria-pressed="${!!S.yes[i]}" aria-label="${esc(p)}, ${S.yes[i]?'ready':'say yes'}">${S.yes[i]?'Ready':'Yes!'}</button>`}</div>`}).join('')}</div><button class="quiet" data-a="go" data-v="setup">Back to setup</button></div>`},
+roll:()=>`<div class="wrap mid"><h2>${S.r>=S.rounds?'Tiebreak round':`Round ${S.r+1} of ${S.rounds}`}</h2>${wheel()}${S.letter?`<p class="d" style="font-size:32px" role="status">The letter is ${S.letter}</p><button class="go" data-a="begin">${S.mode=='pass'?'Continue':'Start the clock'}</button><button class="quiet" data-a="roll">Spin again</button>`:`<p>${S.pl.length>1?`${S.mode=='solo'?'Your':esc(S.pl[S.r%S.pl.length])+'’s'} turn to spin`:''}</p><button class="go" data-a="roll">Spin the wheel</button>`}<button class="quiet" data-a="quit">Quit game</button></div>`,
+hand:()=>`<div class="wrap mid"><div style="transform:scale(3);margin:50px">${tok(S.turn)}</div><h2>Pass to ${esc(S.pl[S.turn])}</h2><p>The letter is <b>${S.letter}</b>. No peeking, everyone else. The clock starts when you tap.</p><button class="go" data-a="clock">I’m ${esc(S.pl[S.turn])}, start</button></div>`,
+play:()=>S.paused?`<div class="wrap mid"><h2>Paused</h2><p>${fmt(S.left)} left. The list is hidden until you carry on.</p><button class="go" data-a="resume">Resume</button><button class="quiet" data-a="quit">Quit game</button></div>`:
+`<header class="bar"><div>${badge(S.letter)}<span class="d time" role="timer">${fmt(S.left)}</span><button data-a="pause">Pause</button><button data-a="done">Done</button></div><div class="prog"><b></b></div></header><div class="wrap"><div class="sheet">${S.mode=='paper'?`<ol class="list big">${S.cats.map((c,i)=>`<li class="c"><span class="n d">${i+1}</span>${esc(CATS[c].t)}</li>`).join('')}</ol>`:`<ol class="list">${S.cats.map((c,i)=>`<li><label for="a${i}"><span class="n d">${i+1}</span>${esc(CATS[c].t)}</label><input id="a${i}" data-i="${i}" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="${i<11?'next':'done'}" placeholder="${S.letter}…" value="${esc(S.ans[S.turn][i]||'')}"></li>`).join('')}</ol>`}</div></div>`,
+review:()=>{const v=judge(),t=totals(v);return `<div class="wrap stack"><div class="row" style="flex-wrap:nowrap;gap:16px">${badge(S.letter)}<div><h2>Read them out</h2><p>${S.mode=='solo'?'Be honest: the game checks letters and matches, not meaning.':'Vote on anything doubtful.'} Tap a score to overrule it.</p></div></div>
+<div class="rev">${S.cats.map((c,i)=>`<section class="sheet"><h3>${esc(CATS[c].t)}</h3>${S.pl.map((n,p)=>{const x=v[p][i],a=S.ans[p][i];return `<div class="ans ${x.pts?'ok':a?'no':''}">${tok(p)}<div><strong>${a?esc(a):'<span class="hint">No answer</span>'}</strong><small>${esc(n)}${x.why?' · '+x.why:''}</small></div>${a?`<button class="pt" data-a="rule" data-i="${i}" data-p="${p}" aria-label="${x.pts} points for ${esc(a)}, tap to overrule">${x.pts?'+'+x.pts:'0'}</button>`:''}</div>`}).join('')}</section>`).join('')}</div></div>
+<footer class="foot"><div><div class="sc">${S.pl.map((n,p)=>`<span>${tok(p)}${esc(n)} ${t[p]}</span>`).join('')}</div><button class="go" data-a="bank">Save scores</button></div></footer>`},
+tally:()=>`<div class="wrap mid"><h2>Pens down!</h2><p>Read your answers aloud, cross out any that match, and enter each score for the letter ${S.letter}.</p><div class="sheet" style="width:100%">${S.pl.map((n,p)=>`<div class="step">${tok(p)}<span style="text-align:left">${esc(n)}</span><button class="x" data-a="inc" data-p="${p}" data-d="-1" aria-label="Take one from ${esc(n)}">−</button><output class="d">${S.man[p]}</output><button class="x" data-a="inc" data-p="${p}" data-d="1" aria-label="Add one to ${esc(n)}">+</button></div>`).join('')}</div><button class="go" data-a="bank">Save scores</button></div>`,
+board:()=>{const T=S.pl.map((n,p)=>({n,p,s:sum(p)})).sort((a,b)=>b.s-a.s),m=Math.max(1,T[0].s),end=S.r>=S.rounds,w=T.filter(x=>x.s==T[0].s),tie=end&&w.length>1;
+return `<div class="wrap mid">${end&&!tie?`<div style="transform:scale(3);margin:50px">${tok(T[0].p)}</div>`:''}<h2>${!end?`After round ${S.r}`:tie?`It’s a tie at ${m}`:S.mode=='solo'&&!T[0].p&&T[0].n=='You'?'You win!':esc(T[0].n)+' wins!'}</h2><div class="sheet rank" style="width:100%">${T.map(x=>`<div>${tok(x.p)}<b>${esc(x.n)}</b><span class="d" style="font-size:24px">${x.s}</span><div class="m"><b style="width:${x.s/m*100}%;background:${COL[x.p]}"></b></div></div>`).join('')}</div>${!end||tie?`<button class="go" data-a="next">${tie?'Play a tiebreak':'Next round'}</button>`:'<button class="go" data-a="again">Play again</button>'}${end?'<button class="quiet" data-a="go" data-v="setup">Change players or settings</button>':''}</div>`}
+};
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+const sum=p=>S.sc[p].reduce((a,b)=>a+b,0);
+const words=a=>{const w=a.normalize('NFD').replace(/[\u0300-\u036f'’.]/g,'').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);if(w.length>1&&/^(a|an|the)$/.test(w[0]))w.shift();return w};
+const same=w=>w.join('').replace(/([^s])s$/,'$1');
+function judge(){
+ const L=S.letter.toLowerCase(),out=S.pl.map(()=>[]);
+ S.cats.forEach((c,i)=>{
+  const W=S.pl.map((_,p)=>words(S.ans[p][i]||''));
+  S.pl.forEach((_,p)=>{
+   const w=W[p],k=same(w),hits=w.filter(x=>x[0]==L).length;let why='';
+   if(!w.length)why=S.ans[p][i]?'Not a word':'';
+   else if(!(w[0][0]==L||CATS[c].n&&hits))why='Wrong letter';
+   else if(W.some((o,q)=>q!=p&&same(o)==k))why='Matched';
+   else if(S.cats.slice(0,i).some((_,j)=>same(words(S.ans[p][j]||''))==k))why='Already used';
+   let ok=w.length>0&&!why;const f=S.over[i+':'+p]&&S.ans[p][i];
+   if(f){ok=!ok;why=ok?'Allowed':'Rejected'}
+   out[p][i]={pts:ok?(S.dbl?Math.max(1,hits):1):0,why};
+  })});
+ return out}
+let qt=0;
+const gate=()=>{clearTimeout(qt);if(!S.yes.every(Boolean))return;let c=3;const f=()=>{if(S.scr!='queue')return;if(!c)return A.start();$('.count').textContent=c--;beep(500);qt=setTimeout(f,700)};f()};
+const bots=()=>{if(S.mode=='solo')S.pl.forEach((_,i)=>i&&setTimeout(()=>{if(S.scr!='queue'||S.yes[i])return;S.yes[i]=true;show(false);beep(700);gate()},500+i*600))};
+const totals=v=>v.map(r=>r.reduce((a,x)=>a+x.pts,0));
+
+const show=(top=true)=>{app.innerHTML=V[S.scr]();save();if(top)scrollTo(0,0)};
+const beep=(f,d=.12)=>{if(!S.snd||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.15,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}};
+const stop=()=>{clearInterval(tick);tick=0};
+function clock(){
+ S.scr='play';S.paused=false;stop();const end=Date.now()+S.left*1000;let last=Math.ceil(S.left);show();
+ const f=()=>{S.left=(end-Date.now())/1000;if(S.left<=0)return finish();
+  const s=Math.ceil(S.left);$('.time').textContent=fmt(S.left);$('.prog b').style.width=S.left/S.secs*100+'%';$('.bar').classList.toggle('low',s<=10);
+  if(s!=last){last=s;if(s<=10)beep(660);save()}};
+ f();tick=setInterval(f,200);if(S.mode!='paper')$('#a0').focus({preventScroll:true})}
+function finish(){
+ stop();beep(220,.6);
+ if(S.mode=='paper'){S.scr='tally';S.man=S.pl.map(()=>0)}
+ else if(S.mode=='pass'&&S.turn<S.pl.length-1){S.turn++;S.left=S.secs;S.scr='hand'}
+ else{if(S.mode=='solo')for(let p=1;p<S.pl.length;p++){const used=new Set;S.ans[p]=S.cats.map(c=>{
+   const o=CATS[c].w.filter(w=>words(w)[0][0]==S.letter.toLowerCase()&&!used.has(w));
+   if(!o.length||Math.random()>[.45,.68,.9][S.skill])return'';const w=pick(o);used.add(w);return w})}
+  S.scr='review'}
+ show()}
+function round(){
+ if(S.bag.length<12)S.bag=shuf(CATS.map((_,i)=>i).filter(i=>!(S.cats||[]).includes(i)));
+ S.cats=S.bag.splice(0,12);S.letter='';S.turn=0;S.left=S.secs;S.over={};S.ans=S.pl.map(()=>[]);S.scr='roll';show()}
+const A={
+ set:d=>{S[d.k]=d.k=='mode'?d.v:+d.v;show(false)},flip:d=>{S[d.k]=!S[d.k];show(false)},
+ mode:d=>{S.mode=d.v;S.scr='setup';show()},go:d=>{stop();clearTimeout(qt);S.scr=d.v;if(d.v=='home'){S.used=[];S.letter=''}show()},
+ add:()=>{S.names.push('');show(false)},del:d=>{S.names.splice(+d.i,1);show(false)},
+ queue:()=>{S.pl=S.mode=='solo'?[S.you.trim()||'You',...BOTS.slice(0,S.bots)]:S.names.map((n,i)=>n.trim()||'Player '+(i+1));S.yes=S.pl.map(()=>false);S.scr='queue';show();bots()},
+ yes:d=>{S.yes[d.i]=!S.yes[d.i];beep(S.yes[d.i]?880:330);show(false);$(`[data-a=yes][data-i="${d.i}"]`)?.focus({preventScroll:true});gate()},
+ start:()=>{S.sc=S.pl.map(()=>[]);S.r=0;S.bag=shuf(CATS.map((_,i)=>i));S.used=[];S.cats=null;round()},
+ roll:()=>{if(busy)return;busy=true;const pool=[...LET].filter(l=>!S.used.includes(l)&&l!=S.letter),n=pick(pool.length?pool:[...LET]);
+  S.letter='';show();const b=$('[data-a=roll]'),w=$('.rotor'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;b.disabled=true;b.textContent='Spinning…';
+  w.getBoundingClientRect();w.classList.add('spin');
+  const to=-LET.indexOf(n)*18+Math.random()*12-6;S.rot+=1800+((to-S.rot)%360+360)%360;w.style.transform=`rotate(${S.rot}deg)`;
+  if(!still)for(let i=0,t=0;i<34;i++){t+=25+i*i*.21;if(t<3700)setTimeout(()=>S.scr=='roll'&&beep(520,.03),t)}
+  setTimeout(()=>{busy=false;if(S.scr!='roll')return;S.letter=n;S.rot%=360;show();beep(880,.25)},still?300:4100)},
+ begin:()=>{S.used.push(S.letter);if(S.mode=='pass'){S.scr='hand';show()}else clock()},
+ clock,resume:clock,pause:()=>{stop();S.paused=true;show()},done:finish,
+ rule:d=>{const k=d.i+':'+d.p;S.over[k]=!S.over[k];show(false);$(`[data-a=rule][data-i="${d.i}"][data-p="${d.p}"]`).focus({preventScroll:true})},
+ inc:d=>{S.man[d.p]=Math.max(0,S.man[d.p]+ +d.d);show(false);$(`[data-a=inc][data-p="${d.p}"][data-d="${d.d}"]`).focus({preventScroll:true})},
+ bank:()=>{const t=S.mode=='paper'?S.man:totals(judge());S.sc.forEach((s,p)=>s.push(t[p]));S.r++;S.scr='board';show()},
+ next:round,again:()=>A.start(),quit:()=>A.go({v:'home'})
+};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;
+ if(!ac)try{ac=new AudioContext}catch{}ac?.resume?.();A[b.dataset.a](b.dataset)});
+app.addEventListener('input',e=>{const d=e.target.dataset;if(d.you)S.you=e.target.value;else if(d.n)S.names[d.n]=e.target.value;else if(d.i)S.ans[S.turn][d.i]=e.target.value;save()});
+app.addEventListener('keydown',e=>{if(e.key!='Enter'||e.target.tagName!='INPUT')return;e.preventDefault();const n=e.target.dataset.i&&$('#a'+(+e.target.dataset.i+1));n?n.focus():e.target.blur()});
+const boot=d=>{let o=d?.scr?d:null;if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+ if(o&&V[o.scr]){S={...fresh(),...o};if(S.scr=='play')S.paused=true;if(S.scr=='queue')S.yes=[]}
+ try{show();if(S.scr=='queue')bots()}catch{S=fresh();show()}};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
