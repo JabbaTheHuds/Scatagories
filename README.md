@@ -22,8 +22,10 @@ Players enter their names, then wait in the queue until everyone has said yes.
 
 ## Online play
 
-Phones connect directly to each other using [PeerJS](https://peerjs.com) and its free public server, so there is no server to run. The host's phone runs the game: if the host leaves, the room closes. Players' devices can see each other's IP addresses, so share room codes only with people you know. Some work or school networks block this kind of connection.
+Messages between phones go through free public MQTT relays ([EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker), [HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) and [Mosquitto](https://test.mosquitto.org)), so there is no server to run and no account to create. The game uses whichever relay answers first.
 
-Online play needs the page to be on a website, such as GitHub Pages.
+- Messages are encrypted with a key made from the room code. The code is short, so treat this as light protection and don't type anything private.
+- The relays are free test services with no guarantee of being available.
+- The host's phone runs the game. If the host closes it, the game stops until they come back.
 
 This is an unofficial fan game based on the classic Scattergories rules. Scattergories is a trademark of its owners, and this game is not connected to that game's publishers.

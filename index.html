@@ -189,8 +189,8 @@ onl:()=>`<div class="wrap setup stack"><div class="top"><button data-a="go" data
 ${BLOCKED?`<p class="err">Online play works on the game’s public website, not in this preview. Once that site is switched on, it will be at jabbathehuds.github.io/Scatagories</p>`:`${S.msg?`<p class="err" role="alert">${esc(S.msg)}</p>`:''}<div class="sheet stack"><div><label for="you" style="font-weight:900">Your name</label><input id="you" data-you="1" maxlength="16" autocomplete="off" placeholder="Enter your name" value="${esc(S.you)}" style="margin-top:6px"></div>
 <div><label for="cd" style="font-weight:900">Room code</label><input id="cd" class="code" data-cd="1" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" value="${esc(S.code)}" style="margin-top:6px"></div><button class="go" data-a="join">Join room</button></div>
 <p style="text-align:center;font-weight:700">Starting the game yourself?</p><button class="go b" data-a="create">Create a room</button>`}</div>`,
-wait:()=>`<div class="wrap mid"><h2>Connecting…</h2><p>${S.role=='host'?'Opening your room.':`Looking for room ${esc(S.code)}.`}</p><button class="quiet" data-a="leave">Cancel</button></div>`,
-lobby:()=>`<div class="wrap mid"><div><p>Room code</p><p class="d room">${esc(S.code)}</p></div>${ready()?'<p class="d" style="font-size:32px" role="status">Everyone’s in! Starting…</p>':`<button data-a="invite">Copy invite link</button><p id="inv" role="status">${S.pl.length<2?'Waiting for friends to join.':'The game starts when everyone says yes.'}</p>`}<div class="q">${S.pl.map((p,i)=>`<div>${tok(i)}<b>${esc(p)}${i==S.me?' (you)':''}<small>${S.yes[i]?'Ready':'Waiting for a yes'}${i?'':' · Host'}</small></b>${i==S.me?`<button data-a="oyes" aria-pressed="${!!S.yes[i]}">${S.yes[i]?'Ready':'Yes!'}</button>`:`<b>${S.yes[i]?'Yes!':''}</b>`}</div>`).join('')}</div>
+wait:()=>`<div class="wrap mid"><h2>Connecting…</h2><p id="wm" role="status">${S.role=='host'?'Opening your room.':`Looking for room ${esc(S.code)}.`}</p><button class="quiet" data-a="leave">Cancel</button></div>`,
+lobby:()=>`<div class="wrap mid"><div><p>Room code</p><p class="d room">${esc(S.code)}</p></div>${ready()?'<p class="d" style="font-size:32px" role="status">Everyone’s in! Starting…</p>':`<button data-a="invite">Copy invite link</button><p id="inv" role="status">${S.pl.length<2?'Waiting for friends to join. Keep this screen open.':'The game starts when everyone says yes.'}</p>`}<div class="q">${S.pl.map((p,i)=>`<div>${tok(i)}<b>${esc(p)}${i==S.me?' (you)':''}<small>${S.yes[i]?'Ready':'Waiting for a yes'}${i?'':' · Host'}</small></b>${i==S.me?`<button data-a="oyes" aria-pressed="${!!S.yes[i]}">${S.yes[i]?'Ready':'Yes!'}</button>`:`<b>${S.yes[i]?'Yes!':''}</b>`}</div>`).join('')}</div>
 ${S.role=='host'?`<div class="sheet stack" style="width:100%;text-align:left"><fieldset><legend>Rounds</legend>${seg('rounds',[1,2,3,4].map(x=>[x,x]))}</fieldset><fieldset><legend>Set the timer</legend>${seg('secs',[[60,'1 min'],[120,'2 min'],[180,'3 min']])}</fieldset>${sw('dbl','Extra point for each extra word on the letter')}</div>`:`<p>${S.rounds} ${S.rounds==1?'round':'rounds'} of ${S.secs/60} ${S.secs==60?'minute':'minutes'}, set by ${esc(S.pl[0])}</p>`}<button class="quiet" data-a="leave">Leave room</button></div>`,
 hand:()=>`<div class="wrap mid"><div style="transform:scale(3);margin:50px">${tok(S.turn)}</div>${tot()}<h2>Pass to ${esc(S.pl[S.turn])}</h2><p>The letter is <b>${S.letter}</b>. No peeking, everyone else. The clock starts when you tap.</p><button class="go" data-a="clock">I’m ${esc(S.pl[S.turn])}, start</button></div>`,
 play:()=>S.paused?`<div class="wrap mid"><h2>Paused</h2><p>${fmt(S.left)} left. The list is hidden until you carry on.</p><button class="go" data-a="resume">Resume</button><button class="quiet" data-a="quit">Quit game</button></div>`:
@@ -263,12 +263,67 @@ function round(){
  if(S.bag.length<NUM)S.bag=shuf(CATS.map((_,i)=>i).filter(i=>!(S.cats||[]).includes(i)));
  S.cats=S.bag.splice(0,NUM);S.letter='';S.turn=0;S.left=S.secs;S.over={};S.ans=S.pl.map(()=>[]);S.scr='roll';show()}
 // Online play. The host's phone holds the real game; everyone else sends requests and shows what comes back.
-const LIB='https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js',ROOM='spin-a-letter-v1-',LOST='The connection to the room was lost.';
+const LOST='The connection to the room was lost.';
 const PER=['pl','pids','gone','yes','fin','sc','ans'];
-let peer=null,wire=null,cons=[],beat=0,heard=0,seen='',ft=0,ot=0,run=0,joined=false,tries=0,lastRot=0;
+let peer=null,wire=null,cons=[],beat=0,heard=0,seen='',ft=0,ot=0,run=0,joined=false,tries=0,lastRot=0,ver=Date.now(),gotV=0;
 const pid=()=>{let p='';try{p=sessionStorage.getItem('pid')||'';if(!p)sessionStorage.setItem('pid',p=Math.random().toString(36).slice(2)+Date.now().toString(36))}catch{p='x'+Math.random()}return p};
 const dropSession=()=>{try{sessionStorage.removeItem(KEY)}catch{}};
-const lib=()=>window.Peer?Promise.resolve():new Promise((ok,no)=>{const e=document.createElement('script');e.src=LIB;e.onload=ok;e.onerror=()=>{e.remove();no()};document.head.append(e)});
+// Messages travel through free public MQTT relays over secure WebSockets, so it works on any network.
+// They are encrypted with a key made from the room code, because anyone can listen to a public relay.
+const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const hex=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(''),rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const utf=new TextEncoder,str=t=>{const b=utf.encode(t);return[b.length>>8,b.length&255,...b]};
+const pack=(h,body)=>{const l=[];let n=body.length;do{const d=n%128;n=n/128|0;l.push(n?d|128:d)}while(n);const o=new Uint8Array(1+l.length+body.length);o[0]=h;o.set(l,1);o.set(body,1+l.length);return o};
+class Bus{on(e,f){(this['_'+e]??=[]).push(f)}emit(e,x){(this['_'+e]||[]).forEach(f=>f(x))}}
+class Pipe extends Bus{ // one relay connection that keeps itself alive
+ constructor(url,topic){super();this.url=url;this.topic=topic;this.wait=500;this.start()}
+ start(){
+  clearTimeout(this.t);clearInterval(this.p);if(this.dead)return;this.up=false;this.rx=Date.now();let buf=new Uint8Array(0),w;
+  try{w=this.w=new WebSocket(this.url,'mqtt')}catch{return this.again()}
+  const mine=()=>this.w==w&&!this.dead;w.binaryType='arraybuffer';
+  this.t=setTimeout(()=>mine()&&!this.up&&this.again(),10000);
+  w.onopen=()=>mine()&&w.send(pack(0x10,[...str('MQTT'),4,2,0,60,...str('hs'+hex(rnd(8)))]));
+  w.onclose=()=>mine()&&this.again();
+  w.onmessage=e=>{
+   if(!mine())return;this.rx=Date.now();const a=new Uint8Array(e.data),b=new Uint8Array(buf.length+a.length);b.set(buf);b.set(a,buf.length);buf=b;
+   for(;;){
+    let n=0,m=1,i=1,d;do{if(i>=buf.length)return;d=buf[i++];n+=(d&127)*m;m*=128}while(d&128);
+    if(buf.length<i+n)return;const type=buf[0]>>4,x=buf.slice(i,i+n);buf=buf.slice(i+n);
+    if(type==2){if(x[1])return this.again();w.send(pack(0x82,[0,1,...str(this.topic),0]))}
+    else if(type==9){if(x[2]>127)return this.again();this.up=true;this.wait=500;this.p=setInterval(()=>{if(Date.now()-this.rx>50000)this.again();else this.ping()},20000);this.emit('up')}
+    else if(type==3)this.emit('msg',x.slice(2+(x[0]<<8|x[1])))}}}
+ ping(){try{this.w.send(new Uint8Array([0xc0,0]))}catch{}}
+ again(){const w=this.w,was=this.up;this.w=null;this.up=false;clearTimeout(this.t);clearInterval(this.p);try{w?.close()}catch{}if(was)this.emit('down');if(!this.dead){this.t=setTimeout(()=>this.start(),this.wait);this.wait=Math.min(this.wait*2,8000)}}
+ wake(){if(!this.up){this.wait=500;this.w=null;return this.start()}const at=Date.now();this.ping();setTimeout(()=>{if(this.up&&this.rx<at)this.again()},4000)}
+ pub(topic,b){if(this.up)try{this.w.send(pack(0x30,[...str(topic),...b]))}catch{}}
+ end(){this.dead=true;clearTimeout(this.t);clearInterval(this.p);try{this.w?.close()}catch{}}}
+class Conn extends Bus{
+ constructor(l,i,to){super();this.l=l;this.i=i;this.to=to;this.open=false}
+ send(m){this.l.put(this.i,this.to,'data',m)}
+ drop(){if(!this.open)return;this.open=false;delete this.l.cs[this.i+this.to];this.emit('close')}
+ close(){if(this.open){this.l.put(this.i,this.to,'close');this.drop()}}}
+class Link extends Bus{ // host listens on every relay; a guest uses whichever relay the host answers on first
+ constructor(code,host){
+  super();this.host=host;this.id=host?'h':hex(rnd(8));this.cs={};this.ps=[];this.out=this.in=Promise.resolve();
+  (async()=>{
+   const k=await crypto.subtle.importKey('raw',utf.encode(code),'PBKDF2',false,['deriveBits']),b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:utf.encode('hughss-scattergories-2'),iterations:100000},k,384));
+   this.key=await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);this.base='hsg/'+hex(b.slice(32));if(this.destroyed)return;
+   this.ps=RELAYS.map((u,i)=>{const p=new Pipe(u,this.base+'/'+this.id);p.on('up',()=>{if(!this.ready){this.ready=true;this.emit('open')}this.knock(i)});p.on('down',()=>{if(this.c?.i===i)this.c.drop()});p.on('msg',b=>this.got(i,b));return p});
+   if(!host)this.k=setInterval(()=>this.ps.forEach((_,i)=>this.knock(i)),2000)})().catch(()=>this.emit('error',{type:'crypto'}))}
+ connect(){return this.c=new Conn(this,-1,'h')}
+ knock(i){if(!this.host&&this.c&&this.c.i<0)this.put(i,'h','syn')}
+ put(i,to,k,m){const t=utf.encode(JSON.stringify({f:this.id,k,m}));this.out=this.out.then(async()=>{const p=this.ps[i];if(!p?.up)return;const iv=rnd(12),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,t));p.pub(this.base+'/'+to,[...iv,...c])}).catch(()=>{})}
+ got(i,b){this.in=this.in.then(async()=>{
+  const e=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},this.key,b.slice(12))));if(this.destroyed)return;
+  if(this.host){
+   const f=String(e.f).slice(0,40),id=i+f;let c=this.cs[id];
+   if(e.k=='syn'){if(!c){c=this.cs[id]=new Conn(this,i,f);c.open=true;this.emit('connection',c)}this.put(i,f,'ack')}
+   else if(e.k=='close')c?.drop();else if(e.k=='data')c?c.emit('data',e.m):this.put(i,f,'close')}
+  else if(this.c){const c=this.c;
+   if(e.k=='ack'){if(c.i<0){c.i=i;c.open=true;c.emit('open')}}
+   else if(i===c.i){if(e.k=='data')c.emit('data',e.m);else if(e.k=='close')c.drop()}}}).catch(()=>{})}
+ wake(){this.ps.forEach(p=>p.wake())}
+ destroy(){if(this.destroyed)return;if(this.c?.open)this.put(this.c.i,'h','close');this.destroyed=true;clearInterval(this.k);this.out.then(()=>setTimeout(()=>this.ps.forEach(p=>p.end()),50))}}
 const send=(c,m)=>{try{if(c?.open)c.send(m)}catch{}};
 function hush(wait=0){run++;clearInterval(beat);clearTimeout(ot);clearTimeout(ft);stop();const p=peer;peer=wire=null;cons=[];seen='';if(p)setTimeout(()=>{try{p.destroy()}catch{}},wait)}
 function leave(msg=''){
@@ -280,32 +335,31 @@ function enter(role){
  S={...S,role,me:0,you,msg:'',scr:'wait'};
  if(role=='host')S={...S,pl:[you],pids:[pid()],gone:[false],yes:[],fin:[],sc:[[]],votes:{},over:{},ans:[[]],r:0,used:[],letter:'',spin:false,rot:0};
  joined=false;tries=0;show();connect()}
-function connect(){
- hush();const me=run,ok=()=>me==run;
- lib().then(()=>ok()&&(S.role=='host'?hosting(ok,0):visiting(ok)),()=>ok()&&(joined?retry():leave('Couldn’t load online play. Check your internet connection.')))}
-const retry=()=>{if(++tries>20)return leave(LOST);const me=run;setTimeout(()=>me==run&&connect(),2000)};
-function hosting(ok,n){
- const p=peer=new Peer(ROOM+S.code);
+function connect(){hush();const me=run,ok=()=>me==run;S.role=='host'?hosting(ok):visiting(ok)}
+const retry=()=>{if(++tries>8)return leave(LOST);const e=$('#st')||$('#inv');if(e)e.textContent='Reconnecting…';const me=run;setTimeout(()=>me==run&&connect(),1000)};
+const NONET='Couldn’t connect. Check your internet connection and try again.';
+function hosting(ok){
+ const p=peer=new Link(S.code,true);let last=Date.now();
+ setTimeout(()=>{if(ok()&&!p.ready&&!joined)leave(NONET)},20000);
  p.on('open',()=>{if(!ok())return;if(S.scr=='wait')S.scr='lobby';joined=true;push();clearInterval(beat);
-  beat=setInterval(()=>[...cons].forEach(c=>{if(Date.now()-c.at>15000){lost(c);c.close()}else send(c,{t:'hi'})}),4000)});
+  beat=setInterval(()=>{const now=Date.now();if(now-last>9000)cons.forEach(c=>c.at=now); // this phone was asleep, so give everyone time to answer
+   last=now;[...cons].forEach(c=>{if(now-c.at>20000){lost(c);c.close()}else send(c,{t:'hi',v:ver})})},4000)});
  p.on('connection',c=>{c.at=Date.now();c.on('data',m=>{if(ok()){c.at=Date.now();heed(c,m)}});c.on('close',()=>ok()&&lost(c))});
- p.on('disconnected',()=>setTimeout(()=>{if(ok()&&!p.destroyed)try{p.reconnect()}catch{}},1500));
- p.on('error',e=>{if(!ok())return;
-  if(e.type=='unavailable-id'&&!cons.length&&n<15){p.destroy();if(!joined&&!n)S.code=Array.from({length:5},()=>pick(LET)).join('');setTimeout(()=>ok()&&hosting(ok,n+1),joined?4000:0);return}
-  if(!joined)leave('Couldn’t open a room. Check your connection and try again.')})}
+ p.on('error',()=>ok()&&!joined&&leave(NONET))}
 function visiting(ok){
- const p=peer=new Peer();heard=Date.now();let over=false;
- const fail=m=>{if(!ok()||over)return;over=true;clearTimeout(slow);joined?retry():leave(m)};
- const slow=setTimeout(()=>!wire?.open&&fail('Couldn’t reach that room. Check the code, or try another network.'),15000);
- p.on('open',()=>{if(!ok()||wire)return;const c=wire=p.connect(ROOM+S.code,{reliable:true});
-  c.on('open',()=>{if(!ok())return;clearTimeout(slow);heard=Date.now();send(c,{t:'join',pid:pid(),name:S.you});beat=setInterval(()=>{send(c,{t:'hi'});if(Date.now()-heard>15000)fail(LOST)},4000)});
-  c.on('data',m=>{if(!ok()||!m)return;heard=Date.now();
-   if(m.t=='no')leave(m.why=='full'?'That room is full.':'That game has already started. You can join when it ends.');
-   else if(m.t=='end')leave('The host closed the room.');
-   else if(m.t=='state'){tries=0;joined=true;take(m)}});
-  c.on('close',()=>fail(LOST))});
- p.on('error',e=>{if(e.type=='peer-unavailable'||!wire?.open)fail(e.type=='peer-unavailable'?'No room with that code. Check it with your host.':'Couldn’t connect. Check your internet connection.')})}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&on()&&S.role=='guest'&&joined&&peer&&Date.now()-heard>8000)connect()});
+ const p=peer=new Link(S.code,false),c=wire=p.connect();heard=Date.now();let over=false;
+ const fail=m=>{if(!ok()||over)return;over=true;joined?retry():leave(m)};
+ setTimeout(()=>{const e=$('#wm');if(ok()&&!c.open&&e)e.textContent=p.ready?`Still looking for room ${S.code}. Check the code, and ask the host to have the game open on their screen.`:'Still connecting. Check your internet connection.'},7000);
+ setTimeout(()=>{if(!c.open)fail(p.ready?'Couldn’t find that room. Check the code, and ask the host to keep the game open.':NONET)},90000);
+ c.on('open',()=>{if(!ok())return;heard=Date.now();send(c,{t:'join',pid:pid(),name:S.you});clearInterval(beat);beat=setInterval(()=>{send(c,{t:'hi'});if(Date.now()-heard>15000)fail(LOST)},4000)});
+ c.on('data',m=>{if(!ok()||!m)return;heard=Date.now();
+  if(m.t=='no')leave(m.why=='full'?'That room is full.':'That game has already started. You can join when it ends.');
+  else if(m.t=='end')leave('The host closed the room.');
+  else if(m.t=='hi'){if(m.v!==gotV)send(c,{t:'sync'})}
+  else if(m.t=='state'){tries=0;joined=true;gotV=m.v;take(m)}});
+ c.on('close',()=>fail(LOST));
+ p.on('error',()=>fail(NONET))}
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!on()||!peer)return;if(S.role=='guest'&&joined&&Date.now()-heard>8000)connect();else peer.wake()});
 // Host side
 const cut=i=>PER.forEach(k=>S[k].splice(i,1));
 const drop=i=>{if(S.scr=='lobby')cut(i);else S.gone[i]=true;push();allIn()};
@@ -319,7 +373,7 @@ function heed(c,m){
    i=S.pl.length;S.pl.push(n);S.pids.push(id);S.sc[i]=[];S.ans[i]=[];S.yes[i]=false}
   S.gone[i]=false;cons=cons.filter(x=>x.pid!=id);c.pid=id;cons.push(c);return push()}
  const i=S.pids.indexOf(c.pid);if(!cons.includes(c)||i<1)return;
- m.t=='bye'?lost(c):act(i,m)}
+ m.t=='bye'?lost(c):m.t=='sync'?cast(c):act(i,m)}
 function act(i,m){
  if(m.t=='yes'&&S.scr=='lobby'){S.yes[i]=!!m.v;push();clearTimeout(ot);
   if(ready())ot=setTimeout(()=>{if(S.scr!='lobby'||!ready())return;S.sc=S.pl.map(()=>[]);S.r=0;S.log=[];S.used=[];S.cats=null;S.bag=shuf(CATS.map((_,i)=>i));oround()},2000)}
@@ -339,11 +393,12 @@ function otime(){
 // A vote is against the score shown. On a tie, the writer's own vote is dropped.
 function count(){S.over={};for(const k in S.votes){const p=+k.split(':')[1],L=live(),v=S.votes[k];let d=L.filter(q=>v[q]).length,a=L.length-d;if(d==a&&L.includes(p))v[p]?d--:a--;if(d>a)S.over[k]=true}}
 function push(){
- if(S.role!='host')return;S.me=0;count();sync();
+ if(S.role!='host')return;S.me=0;count();ver++;sync();cons.forEach(cast)}
+function cast(c){
  const o={};for(const k of['scr','pl','r','rounds','secs','dbl','letter','cats','used','rot','spin','sc','left','votes','over'])o[k]=S[k]??null;
  for(const k of['gone','yes','fin'])o[k]=S.pl.map((_,i)=>!!S[k][i]);
  const full=a=>Array.from({length:12},(_,j)=>a?.[j]||'');
- cons.forEach(c=>{const me=S.pids.indexOf(c.pid);if(me>0)send(c,{t:'state',me,s:{...o,log:S.scr=='board'?S.log:null,ans:S.scr=='review'?S.ans.map(full):null,mine:full(S.ans[me])}})})}
+ const me=S.pids.indexOf(c.pid);if(me>0)send(c,{t:'state',v:ver,me,s:{...o,log:S.scr=='board'?S.log:null,ans:S.scr=='review'?S.ans.map(full):null,mine:full(S.ans[me])}})}
 // Guest side. Everything received is checked before it is used.
 const tell=m=>S.role=='host'?act(0,m):send(wire,m);
 const flush=()=>{clearTimeout(ft);if(on()&&S.role=='guest'&&S.scr=='play')send(wire,{t:'ans',r:S.r,a:Array.from({length:12},(_,j)=>S.ans[S.me][j]||'')})};
