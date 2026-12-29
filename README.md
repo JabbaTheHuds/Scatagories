@@ -1,6 +1,6 @@
-# Scatagories
+# Hugh’s Scattergories
 
-**Spin a Letter** is a phone-friendly word party game. Spin the wheel for a letter, then write an answer for each of 3 categories before time runs out. Only answers nobody else wrote will score.
+A phone-friendly word party game. Spin the wheel for a letter, then write an answer for each of 3 categories before time runs out. Only answers nobody else wrote will score.
 
 ## Play
 
@@ -26,4 +26,4 @@ Phones connect directly to each other using [PeerJS](https://peerjs.com) and its
 
 Online play needs the page to be on a website, such as GitHub Pages.
 
-This is an unofficial fan game based on the classic Scattergories rules. It is not connected to that game's publishers.
+This is an unofficial fan game based on the classic Scattergories rules. Scattergories is a trademark of its owners, and this game is not connected to that game's publishers.
