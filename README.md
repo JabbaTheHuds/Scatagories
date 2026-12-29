@@ -22,7 +22,7 @@ Players enter their names, then wait in the queue until everyone has said yes.
 
 ## Online play
 
-Messages between phones go through free public MQTT relays ([EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker), [HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) and [Mosquitto](https://test.mosquitto.org)), so there is no server to run and no account to create. The game uses whichever relay answers first.
+Messages between phones go through free public MQTT relays ([shiftr.io](https://www.shiftr.io/try), [EMQX](https://www.emqx.com/en/mqtt/public-mqtt5-broker), [HiveMQ](https://www.hivemq.com/mqtt/public-mqtt-broker/) and [Mosquitto](https://test.mosquitto.org)), so there is no server to run and no account to create. The game uses whichever relay answers first.
 
 - Messages are encrypted with a key made from the room code. The code is short, so treat this as light protection and don't type anything private.
 - The relays are free test services with no guarantee of being available.
