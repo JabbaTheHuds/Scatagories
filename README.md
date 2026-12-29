@@ -6,9 +6,9 @@ A phone-friendly word party game. Spin the wheel for a letter, then write an ans
 
 Open `index.html` in any browser. There is nothing to install or build.
 
-- **Play online:** two to six players, each on their own phone. One player creates a room and shares its code or link.
+- **Play online:** two to ten players, each on their own phone. One player creates a room and shares its code or link.
 - **Solo:** play against one to three computer rivals.
-- **Pass the phone:** two to six players take turns on one phone.
+- **Pass the phone:** two to ten players take turns on one phone.
 - **Pen and paper:** the phone spins, shows the list and keeps time.
 
 Players enter their names, then wait in the queue until everyone has said yes.
