@@ -16,6 +16,8 @@ Players enter their names, then wait in the queue until everyone has said yes.
 ## Good to know
 
 - The wheel has 20 letters: no Q, U, V, X, Y or Z.
+- Players can build a character from original parts: body, pattern, eyes, mouth, hats and hair, glasses and extras.
+- Small spelling mistakes are fixed, and little words such as "The" are skipped.
 - The game checks first letters and matching answers. Players decide whether an answer fits its category.
 - The end screen shows everyone's answers and who wrote the same thing.
 - The game in progress is saved in the browser.
@@ -29,3 +31,5 @@ Messages between phones go through free public MQTT relays ([shiftr.io](https://
 - The host's phone runs the game. If the host closes it, the game stops until they come back.
 
 This is an unofficial fan game based on the classic Scattergories rules. Scattergories is a trademark of its owners, and this game is not connected to that game's publishers.
+
+The spelling checker uses `words.txt`, made from the SCOWL and Hunspell English word list. See `WORDLIST-LICENSE.txt`.
